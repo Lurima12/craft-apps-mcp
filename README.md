@@ -96,6 +96,8 @@ The Flatpak backend was tested end-to-end with OpenCode: all five MCP servers co
 
 ## Notes
 
+- `install.sh` enables live agent connection settings for VectorCraft (`agents.json`) and PhotoCraft (`config.toml` `[integrations]`), in addition to FilmCraft's control token/guard.
+- Auto-open and live control were tested end-to-end on all five apps: VectorCraft, EffectCraft, FigCraft, PhotoCraft, and FilmCraft.
 - FilmCraft 0.21 needs `--control` for live-window automation. Its desktop entry is kept in control mode by the systemd guard.
 - The FilmCraft token is generated locally at `~/.config/filmcraft/control-token` (mode 600) and passed through `flatpak override --user --env=...`, never stored in this repo.
 - Other apps use their original desktop launch entries; no desktop override is needed for them.

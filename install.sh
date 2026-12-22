@@ -42,6 +42,53 @@ if [ -f "$REPO_DIR/systemd/filmcraft-desktop-guard.service" ]; then
     "$UNIT_DIR/"
 fi
 
+# VectorCraft / PhotoCraft setup: let the open window publish its agent connection.
+if [ -f "$REPO_DIR/bin/vectorcraft-mcp" ]; then
+  python3 - "$HOME" <<'PY'
+import json, os, sys
+home = sys.argv[1]
+p = os.path.join(home, ".var/app/ai.storyteller.vectorcraft/config/vectorcraft/agents.json")
+os.makedirs(os.path.dirname(p), exist_ok=True)
+data = {}
+if os.path.exists(p):
+    try: data = json.load(open(p))
+    except Exception: data = {}
+data.update({"connectAgents": True, "allowAgentControl": True, "controlPort": 0, "whenAppClosed": "launch"})
+with open(p, "w") as f: json.dump(data, f, indent=2); f.write("\n")
+os.chmod(p, 0o600)
+PY
+fi
+
+if [ -f "$REPO_DIR/bin/photocraft-mcp" ]; then
+  python3 - "$HOME" <<'PY'
+import os, re, sys
+home = sys.argv[1]
+p = os.path.join(home, ".var/app/ai.storyteller.photocraft/config/photocraft/config.toml")
+os.makedirs(os.path.dirname(p), exist_ok=True)
+if not os.path.exists(p):
+    open(p, "w").write('[integrations]\nallowAgentControl = true\nconnectAgents = true\ncontrolPort = 0\nwhenAppClosed = "launch"\n')
+else:
+    s = open(p).read()
+    if "[integrations]" in s:
+        block = re.search(r'(?ms)^\[integrations\]\n(.*?)(?=^\[|\Z)', s)
+        body = block.group(1) if block else ""
+        need = []
+        for key, val in [("allowAgentControl", "true"), ("connectAgents", "true"), ("controlPort", "0"), ("whenAppClosed", "\"launch\"")]:
+            if re.search(rf'(?m)^{key}\s*=', body):
+                body = re.sub(rf'(?m)^{key}\s*=.*$', f'{key} = {val}', body)
+            else:
+                need.append(f'{key} = {val}')
+        body = body.rstrip()
+        if need:
+            body += "\n" + "\n".join(need)
+        body += "\n"
+        s = s[:block.start()] + "[integrations]\n" + body + s[block.end():]
+    else:
+        s = s.rstrip() + '\n\n[integrations]\nallowAgentControl = true\nconnectAgents = true\ncontrolPort = 0\nwhenAppClosed = "launch"\n'
+    open(p, "w").write(s)
+PY
+fi
+
 # FilmCraft setup: generate local control token (never committed) and pass via Flatpak override.
 if [ -f "$REPO_DIR/bin/filmcraft-mcp" ]; then
   TOKEN_FILE="${FILMCRAFT_CONTROL_TOKEN_FILE:-$HOME/.config/filmcraft/control-token}"
