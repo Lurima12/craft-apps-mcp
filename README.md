@@ -63,6 +63,17 @@ Then merge the printed MCP entries into `~/.config/opencode/opencode.json` (or c
 
 Restart OpenCode fully once so the MCP connections reload.
 
+## Tested with
+
+- **OpenCode 2.6.6** on Linux (systemd user session)
+- EffectCraft 0.27.0
+- FigCraft 0.21.0
+- FilmCraft 0.21.1
+- PhotoCraft 0.24.6
+- VectorCraft 0.27.0
+
+The Flatpak backend was tested end-to-end with OpenCode: all five MCP servers connected and listed tools. Native `.deb`/`.rpm` and AppImage dispatch paths were tested with stub executables only, not real distro packages or AppImages.
+
 ## Notes
 
 - FilmCraft 0.21 needs `--control` for live-window automation. Its desktop entry is kept in control mode by the systemd guard.
