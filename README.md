@@ -53,9 +53,30 @@ If an AppImage only exposes the GUI, extract/provide its CLI binary and point `C
 
 ## Install
 
-Requirements: Flatpak apps, OpenCode, Python 3, systemd user session.
+Requirements: ArtCraft apps (Flatpak, native `.deb`/`.rpm`, or AppImage), OpenCode, Python 3, systemd user session.
+
+### Option 1: Git clone
 
 ```bash
+git clone https://github.com/Lurima12/craft-apps-mcp.git
+cd craft-apps-mcp
+./install.sh
+```
+
+Update later with:
+
+```bash
+git pull
+./install.sh
+```
+
+### Option 2: Release package
+
+Download the individual app archive from the [Releases page](https://github.com/Lurima12/craft-apps-mcp/releases), extract it, then run:
+
+```bash
+tar -xzf <app>-mcp-v1.1.0.tar.gz
+cd <app>-mcp-v1.1.0
 ./install.sh
 ```
 
