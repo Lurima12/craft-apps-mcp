@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/craft-mcp-common.sh"
-ROOT="${FIGCRAFT_AGENT_ROOT:-$HOME}"
-craft_exec_mcp figcraft ai.storyteller.figcraft figcraft-cli \
-  --automation-read-root "$ROOT" \
-  --automation-write-root "$ROOT" \
-  "$@"
+if [ -f "$SCRIPT_DIR/craft-lazy-mcp.py" ]; then
+  exec python3 "$SCRIPT_DIR/craft-lazy-mcp.py" figcraft "$@"
+fi
+exec python3 "$HOME/.local/bin/craft-lazy-mcp.py" figcraft "$@"

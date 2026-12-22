@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# FilmCraft 0.21 CLI has no lazy window discovery. Use the small lazy proxy.
-exec python3 "$HOME/.local/bin/filmcraft-lazy-mcp.py" "$@"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$SCRIPT_DIR/craft-lazy-mcp.py" ]; then
+  exec python3 "$SCRIPT_DIR/craft-lazy-mcp.py" filmcraft "$@"
+fi
+exec python3 "$HOME/.local/bin/craft-lazy-mcp.py" filmcraft "$@"

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/craft-mcp-common.sh"
-craft_exec_mcp vectorcraft ai.storyteller.vectorcraft vectorcraft-cli "$@"
+if [ -f "$SCRIPT_DIR/craft-lazy-mcp.py" ]; then
+  exec python3 "$SCRIPT_DIR/craft-lazy-mcp.py" vectorcraft "$@"
+fi
+exec python3 "$HOME/.local/bin/craft-lazy-mcp.py" vectorcraft "$@"

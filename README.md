@@ -1,18 +1,18 @@
 # Craft Apps MCP
 
-Lazy MCP wrappers for the ArtCraft suite apps in OpenCode.
+Lazy auto-open MCP wrappers for the ArtCraft suite apps in OpenCode.
 
-The MCP servers stay connected from OpenCode startup even when the GUI apps are closed. When an app is opened later, the next tool call can use the live window. If the app is closed, supported CLIs fall back to a headless session.
+The MCP servers stay connected from OpenCode startup even when the GUI apps are closed. On a tool call, the proxy opens the app on the host (Flatpak/native/AppImage) and forwards the call to the live window in real time so the work is visible in the app. Closing or reopening the app later is handled on the next call without restarting OpenCode.
 
 ## Covered apps
 
 | App | Wrapper | Behavior |
 | --- | --- | --- |
-| EffectCraft | `effectcraft-mcp` | Uses the new CLI's built-in lazy window discovery / headless fallback |
-| FigCraft | `figcraft-mcp` | Uses the new CLI's built-in lazy window discovery / headless fallback |
-| PhotoCraft | `photocraft-mcp` | Uses the new CLI's built-in lazy window discovery / headless fallback |
-| VectorCraft | `vectorcraft-mcp` | Uses the new CLI's built-in lazy window discovery / headless fallback |
-| FilmCraft | `filmcraft-mcp` | Small lazy proxy: finds the running app's control port per call; otherwise headless |
+| EffectCraft | `effectcraft-mcp` | Auto-opens with `--control`, then live bridge with token |
+| FigCraft | `figcraft-mcp` | Auto-opens with `--control`, then live attach with token |
+| PhotoCraft | `photocraft-mcp` | Auto-opens with AI agents enabled, live connection file |
+| VectorCraft | `vectorcraft-mcp` | Auto-opens with AI agents enabled, live connection file |
+| FilmCraft | `filmcraft-mcp` | Auto-opens with `--control`, then live bridge with token |
 
 ## Backends
 
@@ -43,8 +43,7 @@ If an AppImage only exposes the GUI, extract/provide its CLI binary and point `C
 ## Files
 
 - `bin/*-mcp` — OpenCode MCP command wrappers.
-- `bin/craft-mcp-common.sh` — shared Flatpak/native/AppImage backend detection.
-- `bin/filmcraft-lazy-mcp.py` — persistent lazy proxy for FilmCraft 0.21.
+- `bin/craft-lazy-mcp.py` — persistent auto-open MCP proxy shared by all apps.
 - `bin/ensure-filmcraft-desktop.py` — restores FilmCraft's desktop `Exec` if an update resets it.
 - `desktop/ai.storyteller.filmcraft.desktop` — FilmCraft launcher template with `--control 0`.
 - `systemd/filmcraft-desktop-guard.*` — user timer/path units that run the desktop guard.
@@ -75,8 +74,8 @@ git pull
 Download the individual app archive from the [Releases page](https://github.com/Lurima12/craft-apps-mcp/releases), extract it, then run:
 
 ```bash
-tar -xzf <app>-mcp-v1.1.0.tar.gz
-cd <app>-mcp-v1.1.0
+tar -xzf <app>-mcp-v1.2.0.tar.gz
+cd <app>-mcp-v1.2.0
 ./install.sh
 ```
 

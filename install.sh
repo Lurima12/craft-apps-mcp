@@ -9,8 +9,8 @@ INSTALLED=()
 
 mkdir -p "$BIN_DIR" "$APP_DIR" "$UNIT_DIR"
 
-if [ -f "$REPO_DIR/bin/craft-mcp-common.sh" ]; then
-  install -m 0644 "$REPO_DIR/bin/craft-mcp-common.sh" "$BIN_DIR/craft-mcp-common.sh"
+if [ -f "$REPO_DIR/bin/craft-lazy-mcp.py" ]; then
+  install -m 0755 "$REPO_DIR/bin/craft-lazy-mcp.py" "$BIN_DIR/craft-lazy-mcp.py"
 fi
 
 for app in effectcraft figcraft filmcraft photocraft vectorcraft; do
@@ -26,8 +26,8 @@ if [ "${#INSTALLED[@]}" -eq 0 ]; then
   exit 1
 fi
 
-if [ -f "$REPO_DIR/bin/filmcraft-lazy-mcp.py" ] && [ -f "$REPO_DIR/bin/ensure-filmcraft-desktop.py" ]; then
-  install -m 0755 "$REPO_DIR/bin/filmcraft-lazy-mcp.py" "$REPO_DIR/bin/ensure-filmcraft-desktop.py" "$BIN_DIR/"
+if [ -f "$REPO_DIR/bin/ensure-filmcraft-desktop.py" ]; then
+  install -m 0755 "$REPO_DIR/bin/ensure-filmcraft-desktop.py" "$BIN_DIR/"
 fi
 
 if [ -f "$REPO_DIR/desktop/ai.storyteller.filmcraft.desktop" ]; then
