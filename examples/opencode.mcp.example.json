@@ -1,0 +1,30 @@
+{
+  "mcp": {
+    "effectcraft": {
+      "type": "local",
+      "command": ["/home/YOUR_USER/.local/bin/effectcraft-mcp"],
+      "enabled": true
+    },
+    "figcraft": {
+      "type": "local",
+      "command": ["/home/YOUR_USER/.local/bin/figcraft-mcp"],
+      "enabled": true
+    },
+    "filmcraft": {
+      "type": "local",
+      "command": ["/home/YOUR_USER/.local/bin/filmcraft-mcp"],
+      "enabled": true,
+      "protocol": "legacy"
+    },
+    "photocraft": {
+      "type": "local",
+      "command": ["/home/YOUR_USER/.local/bin/photocraft-mcp"],
+      "enabled": true
+    },
+    "vectorcraft": {
+      "type": "local",
+      "command": ["/home/YOUR_USER/.local/bin/vectorcraft-mcp"],
+      "enabled": true
+    }
+  }
+}

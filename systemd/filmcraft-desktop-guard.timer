@@ -1,0 +1,11 @@
+[Unit]
+Description=Check FilmCraft desktop entry every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+OnStartupSec=20s
+Persistent=true
+Unit=filmcraft-desktop-guard.service
+
+[Install]
+WantedBy=timers.target

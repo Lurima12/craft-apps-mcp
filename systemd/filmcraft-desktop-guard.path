@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch FilmCraft desktop entry for reset
+
+[Path]
+PathChanged=%h/.local/share/applications/ai.storyteller.filmcraft.desktop
+Unit=filmcraft-desktop-guard.service
+
+[Install]
+WantedBy=default.target

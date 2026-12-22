@@ -1,0 +1,19 @@
+# Local secrets / credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*
+*secret*
+*control-token*
+id_rsa*
+id_ed25519*
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+__pycache__/
+*.pyc

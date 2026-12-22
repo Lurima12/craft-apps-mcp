@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Lazy MCP: new CLI finds the open window (connection file) or runs headless.
+exec flatpak run --command=photocraft-cli ai.storyteller.photocraft mcp "$@"

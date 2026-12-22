@@ -1,0 +1,6 @@
+[Unit]
+Description=Keep FilmCraft desktop entry in control mode
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/bin/ensure-filmcraft-desktop.py
