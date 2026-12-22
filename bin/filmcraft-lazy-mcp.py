@@ -10,6 +10,7 @@ import json
 import os
 import re
 import select
+import shutil
 import subprocess
 import sys
 import time
@@ -20,6 +21,59 @@ TOKEN_FILE = os.environ.get(
     "FILMCRAFT_CONTROL_TOKEN_FILE",
     os.path.expanduser("~/.config/filmcraft/control-token"),
 )
+
+
+def resolve_backend_command(mcp_args, tok):
+    """Return (cmd, env) for Flatpak, native .deb/.rpm, or AppImage override."""
+    override = os.environ.get("CRAFT_FILMCRAFT_CLI") or os.environ.get("FILMCRAFT_CLI")
+    appimage = os.environ.get("CRAFT_FILMCRAFT_APPIMAGE") or os.environ.get("FILMCRAFT_APPIMAGE")
+    backend = os.environ.get("CRAFT_BACKEND", "auto").lower()
+    env = os.environ.copy()
+    if tok:
+        env["FILMCRAFT_CONTROL_TOKEN"] = tok
+
+    if override:
+        return [override] + mcp_args, env
+
+    if backend in ("native", "deb", "rpm"):
+        cli = shutil.which(CLI_BIN)
+        if not cli:
+            raise RuntimeError(f"{CLI_BIN} not found in PATH (CRAFT_BACKEND={backend})")
+        return [cli] + mcp_args, env
+
+    if backend == "appimage":
+        if appimage and os.access(appimage, os.X_OK):
+            return [appimage] + mcp_args, env
+        raise RuntimeError("set CRAFT_FILMCRAFT_APPIMAGE to an executable AppImage or CLI-capable path")
+
+    flatpak_ok = subprocess.run(
+        ["flatpak", "info", APP_ID],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    ).returncode == 0 if shutil.which("flatpak") else False
+
+    if backend in ("auto", "flatpak") and flatpak_ok:
+        cmd = ["flatpak", "run"]
+        if tok:
+            cmd.append(f"--env=FILMCRAFT_CONTROL_TOKEN={tok}")
+        cmd += ["--command=" + CLI_BIN, APP_ID] + mcp_args
+        return cmd, env
+
+    if backend == "flatpak":
+        raise RuntimeError(f"Flatpak app {APP_ID} is not installed")
+
+    if backend != "auto":
+        raise RuntimeError(f"unknown CRAFT_BACKEND={backend} (use auto|flatpak|native|appimage)")
+
+    cli = shutil.which(CLI_BIN)
+    if cli:
+        return [cli] + mcp_args, env
+    if appimage and os.access(appimage, os.X_OK):
+        return [appimage] + mcp_args, env
+    raise RuntimeError(
+        f"filmcraft not found. Install Flatpak ({APP_ID}), native {CLI_BIN} (.deb/.rpm), "
+        "or set CRAFT_FILMCRAFT_CLI / CRAFT_FILMCRAFT_APPIMAGE."
+    )
 
 
 def log(msg):
@@ -74,14 +128,11 @@ def find_port():
 class Backend:
     def __init__(self, bridge_port=None):
         self.bridge_port = bridge_port
-        cmd = ["flatpak", "run"]
+        mcp_args = ["mcp"]
         if bridge_port is not None:
-            tok = control_token()
-            if tok:
-                cmd.append(f"--env=FILMCRAFT_CONTROL_TOKEN={tok}")
-            cmd += ["--command=" + CLI_BIN, APP_ID, "mcp", "--bridge", f"127.0.0.1:{bridge_port}"]
-        else:
-            cmd += ["--command=" + CLI_BIN, APP_ID, "mcp"]
+            mcp_args += ["--bridge", f"127.0.0.1:{bridge_port}"]
+        tok = control_token()
+        cmd, env = resolve_backend_command(mcp_args, tok)
         self.proc = subprocess.Popen(
             cmd,
             stdin=subprocess.PIPE,
@@ -89,6 +140,7 @@ class Backend:
             stderr=subprocess.DEVNULL,
             text=True,
             bufsize=1,
+            env=env,
         )
         self.next_id = 1
         self.initialized = False

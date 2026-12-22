@@ -14,9 +14,36 @@ The MCP servers stay connected from OpenCode startup even when the GUI apps are 
 | VectorCraft | `vectorcraft-mcp` | Uses the new CLI's built-in lazy window discovery / headless fallback |
 | FilmCraft | `filmcraft-mcp` | Small lazy proxy: finds the running app's control port per call; otherwise headless |
 
+## Backends
+
+Each wrapper auto-detects its backend:
+
+1. **Flatpak** (default) — uses `flatpak run --command=<app>-cli <app-id> mcp`.
+2. **Native `.deb` / `.rpm`** — uses `<app>-cli` from `PATH` if Flatpak is not installed.
+3. **AppImage** — set `CRAFT_<APP>_APPIMAGE` to the AppImage path (or a CLI-capable wrapper), or set `CRAFT_<APP>_CLI` to any executable CLI.
+
+Examples:
+
+```bash
+# Force Flatpak
+CRAFT_BACKEND=flatpak effectcraft-mcp
+
+# Native deb/rpm CLI from PATH
+CRAFT_BACKEND=native effectcraft-mcp
+
+# Explicit CLI or AppImage path
+CRAFT_EFFECTCRAFT_CLI=/path/to/effectcraft-cli effectcraft-mcp
+CRAFT_EFFECTCRAFT_APPIMAGE=/path/to/EffectCraft.AppImage effectcraft-mcp
+```
+
+`<APP>` is uppercase: `EFFECTCRAFT`, `FIGCRAFT`, `FILMCRAFT`, `PHOTOCRAFT`, `VECTORCRAFT`.
+
+If an AppImage only exposes the GUI, extract/provide its CLI binary and point `CRAFT_<APP>_CLI` at it.
+
 ## Files
 
 - `bin/*-mcp` — OpenCode MCP command wrappers.
+- `bin/craft-mcp-common.sh` — shared Flatpak/native/AppImage backend detection.
 - `bin/filmcraft-lazy-mcp.py` — persistent lazy proxy for FilmCraft 0.21.
 - `bin/ensure-filmcraft-desktop.py` — restores FilmCraft's desktop `Exec` if an update resets it.
 - `desktop/ai.storyteller.filmcraft.desktop` — FilmCraft launcher template with `--control 0`.

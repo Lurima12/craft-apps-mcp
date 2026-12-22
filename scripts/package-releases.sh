@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-1.1.0}"
 DIST_DIR="${DIST_DIR:-$REPO_DIR/dist}"
 STAGE_ROOT="$(mktemp -d)"
 trap 'rm -rf "$STAGE_ROOT"' EXIT
@@ -15,6 +15,7 @@ pack_app() {
   mkdir -p "$stage/bin"
 
   cp "$REPO_DIR/install.sh" "$REPO_DIR/README.md" "$stage/"
+  cp "$REPO_DIR/bin/craft-mcp-common.sh" "$stage/bin/"
   cp "$REPO_DIR/bin/${app}-mcp" "$stage/bin/"
 
   if [ "$app" = "filmcraft" ]; then

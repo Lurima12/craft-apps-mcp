@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Lazy MCP: finds open window when allowed, else headless confined to these roots.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/craft-mcp-common.sh"
 ROOT="${FIGCRAFT_AGENT_ROOT:-$HOME}"
-exec flatpak run --command=figcraft-cli ai.storyteller.figcraft mcp \
+craft_exec_mcp figcraft ai.storyteller.figcraft figcraft-cli \
   --automation-read-root "$ROOT" \
   --automation-write-root "$ROOT" \
   "$@"

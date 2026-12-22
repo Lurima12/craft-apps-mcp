@@ -9,6 +9,10 @@ INSTALLED=()
 
 mkdir -p "$BIN_DIR" "$APP_DIR" "$UNIT_DIR"
 
+if [ -f "$REPO_DIR/bin/craft-mcp-common.sh" ]; then
+  install -m 0644 "$REPO_DIR/bin/craft-mcp-common.sh" "$BIN_DIR/craft-mcp-common.sh"
+fi
+
 for app in effectcraft figcraft filmcraft photocraft vectorcraft; do
   src="$REPO_DIR/bin/${app}-mcp"
   if [ -f "$src" ]; then
