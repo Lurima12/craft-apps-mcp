@@ -57,9 +57,23 @@ If an AppImage only exposes the GUI, extract/provide its CLI binary and point `C
 - `examples/opencode.mcp.example.json` — MCP entries to merge into `~/.config/opencode/opencode.json`.
 - `install.sh` — installs files and enables the guard.
 
-## Install
+## Requirements
 
-Requirements: ArtCraft apps (Flatpak, native `.deb`/`.rpm`, or AppImage), OpenCode, Python 3, systemd user session.
+- **OS:** Linux desktop (Wayland or X11)
+- **Python:** Python 3.8+ with standard library only
+- **MCP client:** any client supporting local stdio MCP servers (OpenCode, Claude Desktop, Claude Code, Cursor, Gemini CLI, Codex CLI, Windsurf, etc.)
+- **Craft apps installed:** EffectCraft, FigCraft, FilmCraft, PhotoCraft, VectorCraft
+- **App backend:** one of:
+  - Flatpak apps (`flatpak run ...`) — default
+  - Native `.deb`/`.rpm` installs providing `<app>-cli` in `PATH`
+  - AppImage via `CRAFT_<APP>_APPIMAGE` or `CRAFT_<APP>_CLI`
+- **Flatpak command:** `flatpak` available on `PATH` for the default backend
+- **Shell:** `bash` and `python3`
+- **systemd user session:** needed for the FilmCraft desktop guard (`filmcraft-desktop-guard.timer`/`.path`); FilmCraft MCP itself still works without it when launched from MCP
+- **Git:** optional, only for `git clone` install method
+- **Disk:** no extra runtime dependencies; no model/API keys required
+
+## Install
 
 ### Option 1: Git clone
 
