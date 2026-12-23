@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Single universal MCP server for all Craft Apps.
+
+Exposes every app's tools under one stdio MCP server:
+    <app>__<tool>   e.g. vectorcraft__draw_shape
+
+Each app proxy stays lazy: the GUI opens on the first tool call for that app.
+Works with any MCP client that supports local stdio servers.
+"""
+import json
+import os
+import select
+import subprocess
+import sys
+import time
+
+APPS = ["effectcraft", "figcraft", "filmcraft", "photocraft", "vectorcraft"]
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def child_proxy_path():
+    for p in (
+        os.environ.get("CRAFT_LAZY_MCP"),
+        os.path.join(SCRIPT_DIR, "craft-lazy-mcp.py"),
+        os.path.expanduser("~/.local/bin/craft-lazy-mcp.py"),
+    ):
+        if p and os.path.exists(p):
+            return p
+    raise RuntimeError("craft-lazy-mcp.py not found next to craft-apps-mcp or in ~/.local/bin")
+
+
+class Child:
+    def __init__(self, app, proxy_path):
+        self.app = app
+        self.proc = subprocess.Popen(
+            [sys.executable, proxy_path, app],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            bufsize=1,
+        )
+        self.next_id = 1
+        self.tools = []
+        self.initialized = False
+
+    def alive(self):
+        return self.proc.poll() is None
+
+    def close(self):
+        try:
+            self.proc.terminate()
+            self.proc.wait(timeout=2)
+        except Exception:
+            try:
+                self.proc.kill()
+            except Exception:
+                pass
+
+    def _write(self, obj):
+        self.proc.stdin.write(json.dumps(obj) + "\n")
+        self.proc.stdin.flush()
+
+    def _read_response(self, want_id, timeout=45):
+        end = time.time() + timeout
+        while time.time() < end:
+            r, _, _ = select.select([self.proc.stdout], [], [], 0.2)
+            if not r:
+                if not self.alive():
+                    raise RuntimeError(f"{self.app} proxy exited")
+                continue
+            line = self.proc.stdout.readline()
+            if not line:
+                raise RuntimeError(f"{self.app} proxy closed stdout")
+            try:
+                obj = json.loads(line)
+            except Exception:
+                continue
+            if obj.get("id") == want_id:
+                return obj
+        raise TimeoutError(f"{self.app} proxy timeout")
+
+    def initialize(self):
+        if self.initialized:
+            return
+        req_id = self.next_id
+        self.next_id += 1
+        self._write({
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "craft-apps-mcp", "version": "1.0"},
+            },
+        })
+        resp = self._read_response(req_id, timeout=45)
+        if "error" in resp:
+            raise RuntimeError(f"{self.app}: {resp['error']}")
+        self._write({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}})
+        self.initialized = True
+
+    def request(self, method, params=None, timeout=120):
+        self.initialize()
+        req_id = self.next_id
+        self.next_id += 1
+        self._write({"jsonrpc": "2.0", "id": req_id, "method": method, "params": params or {}})
+        return self._read_response(req_id, timeout=timeout)
+
+    def list_tools(self):
+        resp = self.request("tools/list", {})
+        result = resp.get("result", {})
+        tools = []
+        for tool in result.get("tools", []):
+            t = dict(tool)
+            original = t.get("name", "")
+            t["name"] = f"{self.app}__{original}"
+            desc = t.get("description") or ""
+            t["description"] = f"[{self.app}] {desc}".strip()
+            if t.get("title"):
+                t["title"] = f"{self.app}: {t['title']}"
+            tools.append(t)
+        self.tools = tools
+        return tools
+
+
+def main():
+    proxy_path = child_proxy_path()
+    children = {}
+    tool_map = {}
+    try:
+        for app in APPS:
+            try:
+                c = Child(app, proxy_path)
+                c.initialize()
+                children[app] = c
+            except Exception as exc:
+                print(f"craft-apps-mcp: {app} init failed: {exc}", file=sys.stderr, flush=True)
+
+        for raw in sys.stdin:
+            raw = raw.strip()
+            if not raw:
+                continue
+            try:
+                msg = json.loads(raw)
+            except Exception:
+                continue
+            method = msg.get("method")
+            req_id = msg.get("id")
+            is_notification = "id" not in msg
+            if is_notification:
+                continue
+
+            if method == "server/discover":
+                out = {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": "Method not found"}}
+                sys.stdout.write(json.dumps(out) + "\n")
+                sys.stdout.flush()
+                continue
+
+            if method == "ping":
+                sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": req_id, "result": {}}) + "\n")
+                sys.stdout.flush()
+                continue
+
+            if method == "initialize":
+                out = {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "result": {
+                        "protocolVersion": "2024-11-05",
+                        "capabilities": {"tools": {"listChanged": False}},
+                        "serverInfo": {"name": "craft-apps-mcp", "version": "1.0.0"},
+                        "instructions": (
+                            "Craft Apps MCP exposes EffectCraft, FigCraft, FilmCraft, PhotoCraft and VectorCraft tools. "
+                            "Tool names are prefixed <app>__<tool>. The first tool call for an app opens its window on the host and controls it live."
+                        ),
+                    },
+                }
+                sys.stdout.write(json.dumps(out) + "\n")
+                sys.stdout.flush()
+                continue
+
+            if method == "tools/list":
+                all_tools = []
+                for app, c in children.items():
+                    try:
+                        tools = c.list_tools()
+                        for t in tools:
+                            tool_map[t["name"]] = (app, t["name"].split("__", 1)[1])
+                        all_tools.extend(tools)
+                    except Exception as exc:
+                        print(f"craft-apps-mcp: {app} tools/list failed: {exc}", file=sys.stderr, flush=True)
+                out = {"jsonrpc": "2.0", "id": req_id, "result": {"tools": all_tools}}
+                sys.stdout.write(json.dumps(out) + "\n")
+                sys.stdout.flush()
+                continue
+
+            if method == "tools/call":
+                params = msg.get("params", {}) or {}
+                name = params.get("name", "")
+                target = tool_map.get(name)
+                if target is None and "__" in name:
+                    app_part, orig = name.split("__", 1)
+                    if app_part in children:
+                        target = (app_part, orig)
+                if target is None:
+                    out = {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": f"Unknown tool: {name}"}}
+                else:
+                    app, orig = target
+                    try:
+                        resp = children[app].request(
+                            "tools/call",
+                            {"name": orig, "arguments": params.get("arguments", {})},
+                            timeout=600,
+                        )
+                        out = {"jsonrpc": "2.0", "id": req_id, "result": resp.get("result", {})}
+                        if "error" in resp:
+                            out = {"jsonrpc": "2.0", "id": req_id, "error": resp["error"]}
+                    except Exception as exc:
+                        out = {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32603, "message": str(exc)}}
+                sys.stdout.write(json.dumps(out) + "\n")
+                sys.stdout.flush()
+                continue
+
+            # Basic fallback for unsupported methods
+            out = {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Method not found: {method}"}}
+            sys.stdout.write(json.dumps(out) + "\n")
+            sys.stdout.flush()
+    finally:
+        for c in children.values():
+            c.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -13,6 +13,14 @@ if [ -f "$REPO_DIR/bin/craft-lazy-mcp.py" ]; then
   install -m 0755 "$REPO_DIR/bin/craft-lazy-mcp.py" "$BIN_DIR/craft-lazy-mcp.py"
 fi
 
+if [ -f "$REPO_DIR/bin/craft-apps-mcp" ]; then
+  install -m 0755 "$REPO_DIR/bin/craft-apps-mcp" "$BIN_DIR/craft-apps-mcp"
+fi
+
+if [ -f "$REPO_DIR/bin/craft-configure-clients.py" ]; then
+  install -m 0755 "$REPO_DIR/bin/craft-configure-clients.py" "$BIN_DIR/craft-configure-clients.py"
+fi
+
 for app in effectcraft figcraft filmcraft photocraft vectorcraft; do
   src="$REPO_DIR/bin/${app}-mcp"
   if [ -f "$src" ]; then

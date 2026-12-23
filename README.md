@@ -1,6 +1,10 @@
 # Craft Apps MCP
 
-Lazy auto-open MCP wrappers for the ArtCraft suite apps in OpenCode.
+Lazy auto-open MCP wrappers for the ArtCraft suite apps. Works with OpenCode and other MCP clients (Claude Desktop, Claude Code, Cursor, Gemini CLI, Codex CLI, Windsurf, and more via the generic stdio config).
+
+Universal single-server form: `craft-apps-mcp` exposes all apps under one MCP entry with tool names like `vectorcraft__draw_shape`, `effectcraft__ui_inspect`, `filmcraft__doc_inspect`.
+
+> Note: local stdio MCP works with clients that can launch local processes. Web-only ChatGPT does not run local stdio servers; use a client/gateway that can run local stdio MCP (or a remote MCP tunnel) for ChatGPT web.
 
 The MCP servers stay connected from OpenCode startup even when the GUI apps are closed. On a tool call, the proxy opens the app on the host (Flatpak/native/AppImage) and forwards the call to the live window in real time so the work is visible in the app. Closing or reopening the app later is handled on the next call without restarting OpenCode.
 
@@ -42,8 +46,11 @@ If an AppImage only exposes the GUI, extract/provide its CLI binary and point `C
 
 ## Files
 
-- `bin/*-mcp` — OpenCode MCP command wrappers.
+- `bin/*-mcp` — per-app MCP command wrappers.
 - `bin/craft-lazy-mcp.py` — persistent auto-open MCP proxy shared by all apps.
+- `bin/craft-apps-mcp` — universal single-server aggregator exposing all apps as `<app>__<tool>`.
+- `bin/craft-configure-clients.py` — configures Claude Desktop, Cursor, Gemini CLI, Codex CLI, Windsurf, Claude Code (if present), and writes a generic config.
+- `install-universal.sh` — installs everything and configures common MCP clients.
 - `bin/ensure-filmcraft-desktop.py` — restores FilmCraft's desktop `Exec` if an update resets it.
 - `desktop/ai.storyteller.filmcraft.desktop` — FilmCraft launcher template with `--control 0`.
 - `systemd/filmcraft-desktop-guard.*` — user timer/path units that run the desktop guard.
@@ -69,7 +76,31 @@ git pull
 ./install.sh
 ```
 
-### Option 2: Release package
+### Option 2: Universal installer (any MCP client)
+
+```bash
+git clone https://github.com/Lurima12/craft-apps-mcp.git
+cd craft-apps-mcp
+./install-universal.sh
+```
+
+This installs the universal `craft-apps-mcp` server (all apps in one MCP entry) and configures detected clients: Claude Desktop, Claude Code (if `~/.claude.json` exists), Cursor, Gemini CLI, Codex CLI, Windsurf. It also writes a generic config snippet to `~/.config/craft-apps-mcp/client-config.json` for any other stdio MCP client.
+
+Manual generic stdio config for any client:
+
+```json
+{
+  "mcpServers": {
+    "craft-apps-mcp": {
+      "command": "/home/YOUR_USER/.local/bin/craft-apps-mcp"
+    }
+  }
+}
+```
+
+Universal release archive: `craft-apps-mcp-universal-v1.3.0.tar.gz` (or `.zip`) on the Releases page.
+
+### Option 3: Per-app release package
 
 Download the individual app archive from the [Releases page](https://github.com/Lurima12/craft-apps-mcp/releases), extract it, then run:
 
