@@ -51,6 +51,7 @@ If an AppImage only exposes the GUI, extract/provide its CLI binary and point `C
 - `bin/craft-apps-mcp` — universal single-server aggregator exposing all apps as `<app>__<tool>`.
 - `bin/craft-configure-clients.py` — configures Claude Desktop, Cursor, Gemini CLI, Codex CLI, Windsurf, Claude Code (if present), and writes a generic config.
 - `install-universal.sh` — installs everything and configures common MCP clients.
+- `scripts/package-mcpb.sh` — builds the `.mcpb` bundle.
 - `bin/ensure-filmcraft-desktop.py` — restores FilmCraft's desktop `Exec` if an update resets it.
 - `desktop/ai.storyteller.filmcraft.desktop` — FilmCraft launcher template with `--control 0`.
 - `systemd/filmcraft-desktop-guard.*` — user timer/path units that run the desktop guard.
@@ -114,7 +115,11 @@ Manual generic stdio config for any client:
 
 Universal release archive: `craft-apps-mcp-universal-v1.3.0.tar.gz` (or `.zip`) on the Releases page.
 
-### Option 3: Per-app release package
+### Option 3: MCP Bundle (`.mcpb`)
+
+Download `craft-apps-mcp-v1.3.1.mcpb` from the [Releases page](https://github.com/Lurima12/craft-apps-mcp/releases) and open it in Claude Desktop (or any MCPB-compatible client). Requires Python 3.8+ and the Craft apps installed. The bundle includes the universal server and lazy proxy; no `install.sh` needed.
+
+### Option 4: Per-app release package
 
 Download the individual app archive from the [Releases page](https://github.com/Lurima12/craft-apps-mcp/releases), extract it, then run:
 

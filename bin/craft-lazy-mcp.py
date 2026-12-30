@@ -58,8 +58,8 @@ APPS = {
         "config_subdir": "config/photocraft",
         "mode": "agent_file",
         "connection_file": "agent-connection.json",
-        "mcp_headless": ["mcp"],
-        "mcp_live": ["mcp"],
+        "mcp_headless": ["mcp", "--automation-read-root", HOME, "--automation-write-root", HOME],
+        "mcp_live": ["mcp", "--automation-read-root", HOME, "--automation-write-root", HOME],
     },
     "filmcraft": {
         "flatpak_id": "ai.storyteller.filmcraft",
@@ -280,8 +280,64 @@ def wait_ready(app, cfg, port, start_time, timeout=25):
     return False
 
 
+def ensure_agent_settings(app, cfg):
+    """Make agent_file apps publish their live connection on launch.
+
+    MCPB users do not run install.sh, so configure VectorCraft/PhotoCraft here
+    (idempotent; preserves existing user values).
+    """
+    if cfg["mode"] != "agent_file":
+        return
+    if app == "vectorcraft":
+        p = os.path.join(app_config_dir(app, cfg), "agents.json")
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        data = {}
+        if os.path.exists(p):
+            try:
+                data = json.load(open(p))
+            except Exception:
+                data = {}
+        data.update({
+            "connectAgents": True,
+            "allowAgentControl": True,
+            "controlPort": 0,
+            "whenAppClosed": "launch",
+        })
+        with open(p, "w") as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+        os.chmod(p, 0o600)
+    elif app == "photocraft":
+        p = os.path.join(app_config_dir(app, cfg), "config.toml")
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        if not os.path.exists(p):
+            with open(p, "w") as f:
+                f.write('[integrations]\nallowAgentControl = true\nconnectAgents = true\ncontrolPort = 0\nwhenAppClosed = "launch"\n')
+        else:
+            s = open(p).read()
+            if "[integrations]" in s:
+                block = re.search(r'(?ms)^\[integrations\]\n(.*?)(?=^\[|\Z)', s)
+                body = block.group(1) if block else ""
+                need = []
+                for key, val in [("allowAgentControl", "true"), ("connectAgents", "true"), ("controlPort", "0"), ("whenAppClosed", '"launch"')]:
+                    if re.search(rf'(?m)^{key}\s*=', body):
+                        body = re.sub(rf'(?m)^{key}\s*=.*$', f'{key} = {val}', body)
+                    else:
+                        need.append(f'{key} = {val}')
+                body = body.rstrip()
+                if need:
+                    body += "\n" + "\n".join(need)
+                body += "\n"
+                s = s[:block.start()] + "[integrations]\n" + body + s[block.end():]
+            else:
+                s = s.rstrip() + '\n\n[integrations]\nallowAgentControl = true\nconnectAgents = true\ncontrolPort = 0\nwhenAppClosed = "launch"\n'
+            with open(p, "w") as f:
+                f.write(s)
+
+
 def ensure_app(app, cfg, state):
     """Ensure GUI app is running with a usable live channel. Returns port or True."""
+    ensure_agent_settings(app, cfg)
     if cfg["mode"] == "control":
         port = find_existing_port(app, cfg)
         if port and app_running(cfg):
